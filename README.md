@@ -1,51 +1,93 @@
-# AWS-GuardDuty-Slack-Auto-Alerts
-This project is inspired by the need to automate AWS GuardDuty notifications and is provided as-is for educational purposes.
-# AWS GuardDuty Notification Project
+# AWS GuardDuty Slack Auto Alerts
 
-This project aims to automate the process of detecting new findings in AWS GuardDuty and sending notifications via email and Slack.
+Production-ready AWS GuardDuty alerting pipeline that consumes **EventBridge GuardDuty findings** and sends formatted notifications to **Slack**.
 
-## Features
+## Why this version is production-focused
 
-- Connects to AWS GuardDuty using the Boto3 library.
-- Retrieves new findings from GuardDuty.
-- Sends email notifications using the `smtplib` library.
-- Sends Slack notifications using the `slack_sdk` library.
+- Event-driven design (no polling loops or cron scripts).
+- Typed Python package with tests and lint configuration.
+- Explicit environment-driven configuration.
+- Deployment-ready AWS SAM template.
+- Safer defaults (timeouts, dry-run mode, structured logs).
+
+## Project layout
+
+```
+.
+├── src/guardduty_alerts/
+│   ├── cli.py
+│   ├── config.py
+│   ├── formatter.py
+│   ├── handler.py
+│   └── notifier.py
+├── tests/
+├── template.yaml
+├── pyproject.toml
+└── .env.example
+```
 
 ## Prerequisites
 
-- Python 3.x is installed.
-- AWS account with GuardDuty set up.
-- Email account for sending notifications.
-- Slack workspace for sending Slack notifications.
+- Python 3.11+
+- AWS account with GuardDuty enabled
+- Slack incoming webhook URL
 
-## Installation
+## Local development
 
-1. Clone this repository:
+1. Create a virtual environment and install dev dependencies:
 
-   ```bash
-   git clone https://github.com/your-username/guardduty-notification.git
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e '.[dev]'
+```
 
-Install the required packages:
-pip install boto3 slack_sdk
+2. Copy environment file and set values:
 
-Configuration
-Replace placeholders in the guardduty_notification.py script:
+```bash
+cp .env.example .env
+```
 
-Replace YOUR_DETECTOR_ID with your AWS GuardDuty detector ID.
-Replace email-related placeholders with your email server details and credentials.
-Replace YOUR_SLACK_TOKEN with your Slack API token.
-Replace #your-channel with the appropriate Slack channel.
+3. Run tests:
 
-Usage
-Launch a terminal and navigate to the project directory.
+```bash
+pytest
+```
 
-Run the script to check for new findings and send notifications:
-python guardduty_notification.py
-The script will detect new findings and send email and Slack notifications if findings are detected.
+## Runtime configuration
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `SLACK_WEBHOOK_URL` | Yes | Slack incoming webhook URL |
+| `SLACK_CHANNEL` | No | Override channel configured in Slack app |
+| `APP_ENV` | No | Environment label in messages (default `production`) |
+| `DRY_RUN` | No | When `true`, logs payload and skips Slack send |
+
+## Deploy with AWS SAM
+
+```bash
+sam build
+sam deploy --guided
+```
+
+The included `template.yaml` sets up:
+
+- Lambda function (`guardduty_alerts.handler.lambda_handler`)
+- EventBridge rule for `aws.guardduty` findings
+- Baseline execution role
+
+## Manual invocation for local event files
+
+```bash
+guardduty-alerts path/to/event.json
+```
+
+## Security notes
+
+- Keep Slack webhook URL in Secrets Manager, not plain text.
+- Restrict IAM role permissions to only what the function needs.
+- Route logs to a retention-managed CloudWatch log group.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
-Acknowledgements
-This project is inspired by the need to automate AWS GuardDuty notifications and is provided as-is for educational purposes.
+MIT
