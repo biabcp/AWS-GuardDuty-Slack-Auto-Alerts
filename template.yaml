@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: GuardDuty to Slack auto alerts
+
+Resources:
+  GuardDutyAlertFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.11
+      Handler: guardduty_alerts.handler.lambda_handler
+      CodeUri: .
+      MemorySize: 256
+      Timeout: 15
+      Policies:
+        - AWSLambdaBasicExecutionRole
+      Events:
+        GuardDutyFinding:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source:
+                - aws.guardduty
+              detail-type:
+                - GuardDuty Finding
+      Environment:
+        Variables:
+          SLACK_WEBHOOK_URL: "{{resolve:secretsmanager:guardduty/slack:SecretString:webhook_url}}"
+          SLACK_CHANNEL: "#security-alerts"
+          APP_ENV: "production"
+          DRY_RUN: "false"
